@@ -65,8 +65,9 @@ Le projet a été fait de la même façon : les idées de jeu et les mécaniques
 carnet `projet/analyse.ipynb` et les premières versions des textes ont été co-écrits avec Claude. Le carnet a été
 exécuté en entier, et chaque lecture a été vérifiée contre les figures et les valeurs obtenues. Plusieurs défauts
 trouvés en jouant ont été corrigés et sont documentés dans le carnet : noms illisibles avec un lissage additif seul,
-mobs figés sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde.
+mobs figés sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde,
+puis Directeur qui extrapolait après deux combats, corrigé par une région de confiance.
 Les axes de style (SVD) ont été validés sur des bots dont on connaît le profil, et Jacobi et Gauss-Seidel ont été
 comparés à `np.linalg.solve`.
 
-Donc si je devrais mettre un pourcentage sur la répartition de l'IA dans le projet, je dirais : 40% moi et 60% Claude
+Donc, si je devais mettre un pourcentage sur la répartition de l'IA dans le projet, je dirais : 40 % moi et 60 % Claude.
