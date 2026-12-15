@@ -5,6 +5,8 @@ aux statistiques ridicules (Gérard, barde asthmatique ; Brenda, paladine myope 
 stagiaire ; Josiane, voleuse retraitée), on explore une carte de 9 zones en faisant des choix, on
 meurt, et on dépense les âmes gagnées pour améliorer le héros avant de repartir.
 
+![Écran titre](captures/ecran_titre.png)
+
 Le jeu sert de prétexte : chaque mécanique repose sur une notion du module.
 
 | Mécanique | Notion du cours | Fichier |
@@ -23,9 +25,26 @@ Le jeu sert de prétexte : chaque mécanique repose sur une notion du module.
 L'étude mathématique de chaque mécanique (courbes, comparaisons, effet des paramètres, erreurs
 rencontrées et corrigées) est dans **`analyse.ipynb`**.
 
+## Principaux résultats du carnet
+
+- **Méthodes itératives** (§ 7) : pour le « GPS » du héros perdu, Gauss-Seidel converge en
+  80 itérations contre 152 pour Jacobi, car son rayon spectral est le carré de celui de Jacobi.
+  Quand le repaire du boss devient presque inaccessible, le conditionnement monte jusqu'à
+  7 714 et Jacobi passe de 152 à 85 687 itérations.
+- **SVD** (§ 6) : sur les parties de trois bots aux profils connus, 2 axes suffisent pour
+  retrouver le profil dans 86 % des cas, autant qu'avec les 9 dimensions (85 %). Pour les
+  mobs, l'approximation de rang 1 garde 89 % de l'énergie.
+- **Dérivation automatique** (§ 4) : le gradient des nombres duaux coïncide avec les
+  différences finies à 1e-10 près.
+- **Quatre défauts trouvés en jouant, puis corrigés** : noms de mobs illisibles (§ 1), mobs
+  figés sur une seule action (§ 4), Directeur bloqué par la saturation de la sigmoïde (§ 5.2),
+  Directeur qui extrapolait après deux combats (§ 5.3). Pour ce dernier, la région de
+  confiance fait passer de 16 parties sur 20 à 0 celles où la difficulté dépasse 4 dès le
+  début, et les morts sur les 10 premiers combats de 0,45 à 0,05 par partie.
+
 ## Jouer
 
-Depuis le dossier `modelisation/` (environnement décrit dans le README parent) :
+Depuis la racine du dépôt, une fois l'environnement installé (Python 3.12, voir le README à la racine) :
 
 ```powershell
 cd projet
@@ -42,6 +61,10 @@ partagée : à plusieurs, on se passe le clavier. Chaque expédition améliore s
 apprend aux mobs comment jouent **tous** les joueurs. Après quelques expéditions, le menu
 « Styles de jeu des héros (SVD) » dit qui joue comment, et « Regarder la carte » donne, pour
 chaque zone, le temps moyen avant de tomber sur le boss si l'on se perd.
+
+| Un combat | La carte |
+|---|---|
+| ![Combat](captures/combat.png) | ![Carte](captures/carte.png) |
 
 Pour regarder un bot jouer 20 expéditions, avec à la fin le bestiaire, l'état du Directeur et
 l'analyse des styles :
@@ -65,7 +88,8 @@ projet/
 ├── langue.py       modèles de langue (noms, dialogues)
 ├── corpus.py       corpus d'entraînement, écrits pour le projet (+ noms de fromages)
 ├── autodiff.py     nombres duaux à n directions (gradient en une seule évaluation)
-└── analyse.ipynb   étude de chaque mécanique
+├── analyse.ipynb   étude de chaque mécanique
+└── captures/       captures d'écran du jeu
 ```
 
 Seuls numpy et, pour le carnet, matplotlib et networkx sont utilisés. La dérivation automatique
