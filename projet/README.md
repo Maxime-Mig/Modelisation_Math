@@ -46,12 +46,21 @@ rencontrées et corrigées) est dans **`analyse.ipynb`**.
 
 Depuis la racine du dépôt, une fois l'environnement installé (Python 3.12, voir le README à la racine) :
 
+Windows (PowerShell) :
+
 ```powershell
 cd projet
 ..\.venv\Scripts\python jeu.py
 ```
 
-(Si numpy est déjà installé, `python jeu.py` suffit.)
+Linux / macOS :
+
+```bash
+cd projet
+../.venv/bin/python jeu.py
+```
+
+(Si numpy est déjà installé, `python jeu.py` ou `python3 jeu.py` suffit.)
 
 On répond aux menus en tapant le numéro de son choix, puis Entrée. Au premier lancement, le
 menu « Comment jouer » explique les règles : le but, les stats, l'effet de chaque action de
@@ -77,6 +86,10 @@ l'analyse des styles :
 
 ```powershell
 ..\.venv\Scripts\python jeu.py --auto 20 --profil prudent --graine 1
+```
+
+```bash
+../.venv/bin/python jeu.py --auto 20 --profil prudent --graine 1
 ```
 
 Les profils sont `bourrin`, `prudent` et `peureux`. Ajouter `--verbeux` affiche toute la partie.

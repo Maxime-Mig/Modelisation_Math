@@ -26,16 +26,33 @@ Les sections **Pour aller plus loin** sont des tests personnels en plus de l'én
 
 Testé avec Python 3.12. Depuis la racine du dépôt :
 
+**Windows (PowerShell)**
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pip install notebook
 ```
 
+**Linux / macOS**
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install notebook
+```
+
+Sur Debian ou Ubuntu, si la création de l'environnement échoue, installer d'abord le module venv :
+`sudo apt install python3-venv`.
+
 ## Lancer les carnets
 
 ```powershell
 .venv\Scripts\jupyter notebook
+```
+
+```bash
+.venv/bin/jupyter notebook
 ```
 
 Aucune clé d'API ni téléchargement : l'image du TP1 est fournie avec matplotlib, le corpus du TP2 est dans le carnet.
@@ -46,6 +63,11 @@ Les carnets ont été exécutés en entier et sont enregistrés avec leurs sorti
 ```powershell
 cd projet
 ..\.venv\Scripts\python jeu.py
+```
+
+```bash
+cd projet
+../.venv/bin/python jeu.py
 ```
 
 On répond aux menus en tapant un numéro ; le menu « Comment jouer » explique les règles.
