@@ -15,7 +15,7 @@ Le jeu sert de prétexte : chaque mécanique repose sur une notion du module.
 | Placement du boss et du marchand, la carte change avec les choix | PageRank | `carte.py` |
 | Comportement des mobs (Frapper, Charger, Insulter, Dormir) | chaîne de Markov paramétrée par un softmax | `mobs.py` |
 | Les mobs s'adaptent au style du joueur | descente de gradient, dérivation automatique à travers la méthode de la puissance | `mobs.py`, `autodiff.py` |
-| Le Directeur règle la difficulté | descente de gradient, conditionnement, saturation de la sigmoïde | `directeur.py` |
+| Le Directeur règle la difficulté | descente de gradient (projetée sur une région de confiance), conditionnement, saturation de la sigmoïde | `directeur.py` |
 | Bestiaire : la « personnalité commune » des mobs | SVD, approximation de rang 1, Eckart-Young | `rang_faible.py` |
 | Styles de jeu des héros (« le Bourrin », « le Fuyard »…) | SVD d'une matrice centrée, axes principaux | `rang_faible.py` |
 | « GPS » du héros perdu : nombre moyen de pas jusqu'au boss | méthodes itératives (Jacobi, Gauss-Seidel), conditionnement | `carte.py` |
@@ -32,7 +32,12 @@ cd projet
 ..\.venv\Scripts\python jeu.py
 ```
 
-On répond aux menus en tapant le numéro de son choix. La sauvegarde (`sauvegarde.json`) est
+(Si numpy est déjà installé, `python jeu.py` suffit.)
+
+On répond aux menus en tapant le numéro de son choix, puis Entrée. Au premier lancement, le
+menu « Comment jouer » explique les règles : le but, les stats, l'effet de chaque action de
+combat. En combat, chaque action affiche son effet chiffré, et le jeu indique ce que le mob
+joue le plus souvent après son dernier coup (sa chaîne de Markov). La sauvegarde (`sauvegarde.json`) est
 partagée : à plusieurs, on se passe le clavier. Chaque expédition améliore son propre héros, et
 apprend aux mobs comment jouent **tous** les joueurs. Après quelques expéditions, le menu
 « Styles de jeu des héros (SVD) » dit qui joue comment, et « Regarder la carte » donne, pour

@@ -58,6 +58,11 @@ def surnom(v, cote):
     return SURNOMS[HABITUDES[i]]
 
 
+def intensite(c):
+    """Un adverbe selon l'écart au joueur moyen (les coordonnées dépassent rarement ±0,5)."""
+    return "très" if abs(c) >= 0.3 else "plutôt" if abs(c) >= 0.12 else "un peu"
+
+
 def rapport_styles(journal, k=2):
     X, lignes = matrice_styles(journal)
     if len(X) < 4:
@@ -70,16 +75,21 @@ def rapport_styles(journal, k=2):
     for i in range(k):
         txt.append(f"  Axe {i + 1} ({100 * part[i]:.0f} %) : {surnom(Vt[i], -1)}  ←→  {surnom(Vt[i], +1)}")
     coords = (X - moyenne) @ Vt[:k].T  # = (U Σ)[:, :k]
+    txt.append("Sur chaque axe, une coordonnée négative tire vers le surnom de gauche, une positive vers celui de "
+               "droite ;\n0 correspond au joueur moyen.")
     txt.append("\nOù se placent les héros (moyenne de leurs expéditions) :")
     for perso in dict.fromkeys(e["perso"] for e in lignes):
         c = coords[[e["perso"] == perso for e in lignes]].mean(axis=0)
         i = int(np.argmax(np.abs(c)))
-        style = f"plutôt {surnom(Vt[i], np.sign(c[i]))}" if abs(c[i]) >= 0.05 else "équilibré(e)"
+        style = f"{intensite(c[i])} {surnom(Vt[i], np.sign(c[i]))}" if abs(c[i]) >= 0.05 else "équilibré(e)"
         txt.append(f"  {perso:<28} axe 1 : {c[0]:+.2f}   axe 2 : {c[1]:+.2f}   → {style}")
     derniere = coords[-1]
     i = int(np.argmax(np.abs(derniere)))
-    txt.append(f"\nTa dernière expédition : très « {surnom(Vt[i], np.sign(derniere[i]))} » "
-               f"(axe {i + 1} : {derniere[i]:+.2f}).")
+    if abs(derniere[i]) < 0.05:
+        txt.append(f"\nTa dernière expédition : équilibrée (proche du joueur moyen).")
+    else:
+        txt.append(f"\nTa dernière expédition : {intensite(derniere[i])} « {surnom(Vt[i], np.sign(derniere[i]))} » "
+                   f"(axe {i + 1} : {derniere[i]:+.2f}).")
     return "\n".join(txt)
 
 
@@ -106,9 +116,10 @@ def rapport_bestiaire(cerveaux):
            "Valeurs singulières : " + ", ".join(f"{s:.3f}" for s in r["S"]),
            f"Le rang 1 garde {100 * r['energie']:.1f} % de l'énergie (Σσ²) : "
            "au fond, tous les mobs se ressemblent.",
-           "  personnalité commune (ligne = action précédente) :"]
+           "  personnalité commune (ligne = coup précédent, colonne = coup suivant) :",
+           f"    {'':<9}" + "".join(f"{a:>9}" for a in ACTIONS_MOB)]
     for i, ligne in enumerate(r["commune"]):
-        txt.append(f"    {ACTIONS_MOB[i]:<9}" + "".join(f"{p:7.2f}" for p in ligne))
+        txt.append(f"    {ACTIONS_MOB[i]:<9}" + "".join(f"{p:9.2f}" for p in ligne))
     txt.append("  Ce qui n'entre pas dans le rang 1 (écart relatif à la personnalité commune) :")
     for e, x in zip(r["especes"], r["reste"]):
         txt.append(f"    {NOMS_ESPECES[e]:<10} {100 * x:5.1f} %")

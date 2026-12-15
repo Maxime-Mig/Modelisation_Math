@@ -232,13 +232,14 @@ class Monde:
 
     # --- affichage ------------------------------------------------------------
     def dessin(self, position, decouvertes):
-        lignes = ["", f"{'Zone':<30}{'Danger (π)':<14}{'Importance (PR)':<17}{'Perdu ?':<10}"]
+        lignes = ["", f"{'':<3}{'Zone':<29}{'Routes':<12}{'Danger (π)':<13}{'Importance (PR)':<17}{'Perdu ?':<9}"]
         for z in range(self.n):
+            routes = ",".join(str(v + 1) for v in self.voisins(z))
             danger = "█" * int(round(40 * self.pi[z]))
             imp = "▓" * int(round(40 * self.pr[z]))
             perdu = f"{self.temps_boss[z]:.0f} pas" if z != self.boss else "-"
             marque = " ← vous" if z == position else ""
             if z in decouvertes:
                 marque += " " + decouvertes[z]
-            lignes.append(f"{ZONES[z]:<30}{danger:<14}{imp:<17}{perdu:<10}{marque}")
+            lignes.append(f"{z + 1:<3}{ZONES[z]:<29}{routes:<12}{danger:<13}{imp:<17}{perdu:<9}{marque}")
         return "\n".join(lignes)

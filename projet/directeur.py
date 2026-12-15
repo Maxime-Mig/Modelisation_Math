@@ -11,6 +11,11 @@ Deux descentes de gradient, toutes deux avec la dérivation automatique :
 2. Choisir la prochaine difficulté d en minimisant (a − b·d − logit h*)², c'est-à-dire
    l'écart mesuré AVANT la sigmoïde : minimiser (σ(a − b·d) − h*)² cale dès que σ sature
    (gradient presque nul), ce qu'on a observé dans une première version.
+   La descente est PROJETÉE sur une région de confiance : d varie d'au plus 25 % par combat,
+   et dans le sens indiqué par le dernier combat (jamais plus dur juste après une défaite).
+   Le modèle n'est fiable que près des difficultés déjà jouées : sans cette région, deux
+   combats faciles suffisaient pour qu'il extrapole et passe d'un coup de d = 1 à d ≈ 5,
+   et il lui arrivait de durcir le jeu juste après une mort (voir le carnet).
 La difficulté multiplie les PV et l'attaque des mobs.
 """
 
@@ -21,6 +26,7 @@ import autodiff as ad
 CIBLE = 0.5
 D_MIN, D_MAX = 0.3, 6.0
 FENETRE = 40
+CONFIANCE = 1.25  # la difficulté change au plus de ×1,25 (ou ÷1,25) après chaque combat
 
 
 def entropie_croisee(params, z, hs):
@@ -43,10 +49,11 @@ def erreur_quadratique(params, z, hs):
 
 
 class Directeur:
-    def __init__(self, historique=None, params=(1.0, 1.0), difficulte=1.0):
+    def __init__(self, historique=None, params=(1.0, 1.0), difficulte=1.0, confiance=CONFIANCE):
         self.historique = list(historique or [])  # [(d, h), ...]
         self.params = np.array(params, dtype=float)  # (a, b) de h(d) = σ(a − b·d)
         self.difficulte = float(difficulte)
+        self.confiance = confiance  # np.inf : pas de région de confiance (ancienne version)
 
     def ajuster_modele(self, pas=4.0, etapes=60, perte=entropie_croisee):
         if len(self.historique) < 2:
@@ -67,13 +74,22 @@ class Directeur:
         return pertes
 
     def choisir_difficulte(self, etapes=20):
+        """Descente de gradient projetée sur la région de confiance autour de la difficulté actuelle."""
         a, b = map(float, self.params)
         cible = np.log(CIBLE / (1 - CIBLE))
         d = np.array([self.difficulte])
+        bas = max(D_MIN, self.difficulte / self.confiance)
+        haut = min(D_MAX, self.difficulte * self.confiance)
+        if np.isfinite(self.confiance) and self.historique:  # dans le sens indiqué par le dernier combat
+            dernier_h = self.historique[-1][1]
+            if dernier_h < CIBLE:
+                haut = min(haut, self.difficulte)
+            elif dernier_h > CIBLE:
+                bas = max(bas, self.difficulte)
         pas = 0.4 / b**2  # 1 / (constante de Lipschitz du gradient), à 0,8 près
         for _ in range(etapes):
             _, g = ad.gradient(lambda x: (a - b * x[0] - cible) ** 2, d)
-            d = np.clip(d - pas * g, D_MIN, D_MAX)
+            d = np.clip(d - pas * g, bas, haut)
         self.difficulte = float(d[0])
         return self.difficulte
 

@@ -20,7 +20,7 @@ from carte import EVENEMENTS, MOBS_DE_ZONE, PNJ, VILLAGE, ZONES, Monde
 from directeur import CIBLE, Directeur
 from langue import GenerateurMobs, ModeleDialogue
 from mobs import (ACTIONS_HEROS, ACTIONS_MOB, ATTAQUER, CHARGER, DORMIR, ESPECES, FRAPPER, FUIR, INSULTER,
-                  NOMS_ESPECES, PARER, SOIGNER, Cerveau, matrice_gains, resoudre)
+                  NOMS_ESPECES, PARER, SOIGNER, Cerveau, matrice_gains, reduction, resoudre)
 from rang_faible import profil_expedition, rapport_bestiaire, rapport_styles
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -37,6 +37,45 @@ PERSONNAGES = {
 }
 AMELIORATIONS = [("+2 PV max", "pv_max", 2), ("+1 attaque", "atk", 1),
                  ("+1 défense", "def", 1), ("+1 chance", "chance", 1)]
+PLURIELS = {"gobelin": "gobelins", "gelee": "gelées", "squelette": "squelettes", "boss": "boss"}
+VERBES_FUTUR = ["frapperont", "chargeront", "insulteront", "dormiront"]
+
+REGLES = """
+COMMENT JOUER
+Tape le numéro de ton choix, puis Entrée.
+
+LE BUT : traverser le royaume et vaincre le boss. Tu vas mourir, souvent. À chaque mort, ton héros
+gagne des âmes (1, plus 1 par zone visitée, plus 2 par mob vaincu, plus 10 si tu gagnes) : dépense-les
+pour améliorer ses stats, puis repars.
+
+LES STATS : PV = points de vie. ATK = dégâts de tes attaques. DEF = réduit les dégâts reçus.
+CHANCE = coups critiques (dégâts ×2) et fuite plus facile.
+
+EN EXPLORATION : « Aller à » suit les routes. Chaque zone a deux actions spéciales (mettre le feu à
+la taverne...) qui changent la carte : les mobs patrouillent ailleurs, le boss peut même déménager.
+Se reposer au village remet tous tes PV ; ailleurs, c'est +30 %, mais un mob peut te surprendre.
+« Regarder la carte » montre les routes, où traînent les mobs et où se cache le boss.
+
+EN COMBAT, le mob et toi agissez en même temps :
+  Attaquer   : dégâts selon ton ATK (×2 si le mob dort, ÷2 s'il t'insulte : tu es vexé)
+  Parer      : ta défense est triplée ce tour-ci, et si le mob charge, tu ripostes
+  Se soigner : +30 % de tes PV max
+  Fuir       : marche souvent (toujours si le mob dort), mais pas toujours
+Le mob choisit entre Frapper, Charger (fort mais imprécis), Insulter et Dormir. Ses choix forment une
+chaîne de Markov : son dernier coup aide à deviner le suivant, et le jeu te donne l'indice.
+
+CE QUI APPREND PENDANT QUE TU JOUES. La sauvegarde est commune : à plusieurs, passez-vous le clavier.
+  - Les mobs s'adaptent à ta façon de combattre (menu Bestiaire).
+  - Le Directeur règle la difficulté pour que tu finisses chaque combat à moitié mort.
+  - Après 4 expéditions, le menu Styles de jeu dit qui joue comment.
+Les noms des mobs et les phrases des PNJ sont inventés par de petits modèles de langue : ne cherche
+pas toujours un sens.
+"""
+
+
+def pluriel(n, singulier, pluriel_=None):
+    """« 1 mort », « 2 morts », « 0 mort »."""
+    return f"{n} {singulier if abs(n) <= 1 else (pluriel_ or singulier + 's')}"
 
 
 # =============================================================================
@@ -157,22 +196,29 @@ class Jeu:
     # --- menu principal -----------------------------------------------------------
     def menu(self):
         self.ui.afficher(TITRE)
+        if not self.journal:
+            self.ui.afficher("Première partie ? Commence par « Comment jouer » (tape 2, puis Entrée).")
         while True:
-            c = self.ui.choisir("Que faire ?", ["Partir à l'aventure", "Bestiaire (ce que les mobs ont appris)",
+            c = self.ui.choisir("Que faire ?", ["Partir à l'aventure", "Comment jouer",
+                                                "Bestiaire (ce que les mobs ont appris)",
                                                 "Le Directeur (difficulté)", "Styles de jeu des héros (SVD)",
                                                 "Effacer la sauvegarde", "Quitter"])
             if c == 0:
                 noms = list(self.roster)
                 lignes = [f"{n}  —  PV {p['pv_max']}, ATK {p['atk']}, DEF {p['def']}, CHANCE {p['chance']}"
-                          f"  ({p['morts']} morts, {p['victoires']} victoires)" for n, p in self.roster.items()]
+                          f"  ({pluriel(p['morts'], 'mort')}, {pluriel(p['victoires'], 'victoire')}"
+                          + (f", {pluriel(p['ames'], 'âme')} en réserve" if p['ames'] else "") + ")"
+                          for n, p in self.roster.items()]
                 self.expedition(noms[self.ui.choisir("Qui part ?", lignes)])
             elif c == 1:
-                self.ui.afficher(self.bestiaire())
+                self.ui.afficher(REGLES)
             elif c == 2:
-                self.ui.afficher(self.infos_directeur())
+                self.ui.afficher(self.bestiaire())
             elif c == 3:
-                self.ui.afficher(rapport_styles(self.journal))
+                self.ui.afficher(self.infos_directeur())
             elif c == 4:
+                self.ui.afficher(rapport_styles(self.journal))
+            elif c == 5:
                 if self.ui.choisir("Vraiment tout effacer ?", ["Non", "Oui"]) == 1:
                     self.fichier.unlink(missing_ok=True)
                     self.charger()
@@ -196,7 +242,10 @@ class Jeu:
         ui.afficher(f"Le chef du village te dit : « {self.dialogue.generer(self.rng, PNJ[VILLAGE][1])} »")
         ui.afficher(f"Rumeur : le boss vit à « {ZONES[self.monde.boss]} » (c'est l'endroit le plus important "
                     f"du royaume, selon PageRank).")
-        for _ in range(MAX_ACTIONS):
+        ui.afficher("Ton but : le vaincre. Si tu meurs, tu gagneras des âmes pour améliorer ton héros.")
+        for k in range(MAX_ACTIONS):
+            if k == MAX_ACTIONS - 10:
+                ui.afficher(f"\n{nom} commence à s'ennuyer : plus que 10 actions avant de mourir d'ennui.")
             issue = self.tour()
             if issue in ("mort", "victoire"):
                 break
@@ -218,10 +267,11 @@ class Jeu:
             for k, (texte, _) in enumerate(EVENEMENTS[z]):
                 options.append(texte); codes.append(("evenement", k))
         for v in m.voisins(z):
-            options.append(f"Aller à : {ZONES[v]}"); codes.append(("aller", v))
+            options.append(f"Aller à : {ZONES[v]} (zone {v + 1})"); codes.append(("aller", v))
         if h["potions"]:
-            options.append(f"Boire une potion ({h['potions']})"); codes.append(("potion",))
-        options.append("Se reposer" + (" (au village, en sécurité)" if z == VILLAGE else " (risqué)"))
+            options.append(f"Boire une potion (+60 % des PV ; il t'en reste {h['potions']})"); codes.append(("potion",))
+        options.append("Se reposer" + (" (tous les PV, sans risque au village)" if z == VILLAGE
+                                       else " (+30 % des PV, mais un mob peut surgir)"))
         codes.append(("repos",))
         options.append("Regarder la carte"); codes.append(("carte",))
 
@@ -249,9 +299,13 @@ class Jeu:
         elif code[0] == "carte":
             reperes = {m.boss: "[BOSS]", m.marchand: "[marchand]"}
             ui.afficher(m.dessin(z, reperes))
-            ui.afficher("Danger = où traînent les patrouilles (distribution stationnaire). "
-                        "Importance = PageRank des routes.\nPerdu ? = nombre moyen de pas avant de tomber sur le "
-                        f"boss en suivant les patrouilles (Gauss-Seidel, {m.iterations_temps} itérations).")
+            ui.afficher("Routes : numéros des zones où l'on peut aller.\n"
+                        "Danger (π) : où traînent les patrouilles de mobs (distribution stationnaire) ; "
+                        "barre longue = attaques fréquentes.\n"
+                        "Importance (PR) : PageRank des routes ; le boss s'installe dans la zone la plus "
+                        "importante, loin du village.\n"
+                        "Perdu ? : en voyageant, tu te perds une fois sur dix. Nombre moyen de pas avant de "
+                        f"tomber par hasard sur le boss (Gauss-Seidel, {m.iterations_temps} itérations).")
         elif code[0] == "marchand":
             self.marchand()
         elif code[0] == "tresor":
@@ -290,13 +344,19 @@ class Jeu:
         avant_pi = m.pi.copy()
         pour_heros, demenagement = m.appliquer(effets)
         ui.afficher(f"Tu choisis : {texte.lower()}.")
+        gains = []
         for e in pour_heros:
             if e[0] == "or":
                 h["gold"] = max(0, h["gold"] + e[1])
+                gains.append(f"{e[1]:+d} or")
             elif e[1] == "pv":
                 h["pv"] = min(h["pv_max"], h["pv"] + e[2])
+                gains.append(f"{e[2]:+d} PV")
             else:
                 h[e[1]] += e[2]
+                gains.append(f"{e[2]:+d} {e[1].upper()}")
+        if gains:
+            ui.afficher("Pour toi : " + ", ".join(gains).replace("-", "−") + ".")
         z = int(np.argmax(m.pi - avant_pi))
         if m.pi[z] - avant_pi[z] > 0.005:
             ui.afficher(f"Les patrouilles de mobs changent d'habitudes : danger à {ZONES[z]} "
@@ -308,7 +368,7 @@ class Jeu:
     def marchand(self):
         h, ui = self.heros, self.ui
         ui.afficher(f"Le marchand : « {self.dialogue.generer(self.rng, 0.05)} »")
-        c = ui.choisir("Acheter ?", ["Potion (3 or)", "Pierre à aiguiser, +1 ATK (6 or)", "Rien"], {"type": "marchand"})
+        c = ui.choisir(f"Acheter ? (tu as {h['gold']} or)", ["Potion (3 or)", "Pierre à aiguiser, +1 ATK (6 or)", "Rien"], {"type": "marchand"})
         prix = [3, 6, 0][c]
         if c < 2 and h["gold"] >= prix:
             h["gold"] -= prix
@@ -330,15 +390,20 @@ class Jeu:
         mob = {"pv": max(2, round(pv * d * bonus)), "atk": max(1, round(atk * d * bonus**0.5)), "def": df}
         mob_pv_max = mob["pv"]
         titre = f"{nom} le {NOMS_ESPECES[espece]}" if not boss else f"{nom.upper()}, SEIGNEUR DE {ZONES[self.position].upper()}"
-        ui.afficher(f"\n⚔  {titre} apparaît ! ({rarete}, perplexité du nom {perp:.1f}, PV {mob['pv']}, "
-                    f"ATK {mob['atk']}, difficulté {d:.2f})")
+        rare = " : plus le nom est improbable, plus le mob est fort" if rarete != "commun" else ""
+        ui.afficher(f"\n⚔  {titre} apparaît !  PV {mob['pv']}, ATK {mob['atk']}.\n"
+                    f"   Nom {rarete} (perplexité {perp:.1f}){rare}. Difficulté choisie par le Directeur : ×{d:.2f}.")
         cerveau = self.cerveaux[espece]
         prec, issue, pv_debut = None, None, h["pv"]
         while issue is None:
             a_mob = cerveau.action(prec, self.rng)
-            indice = f" (au tour précédent, il a choisi : {ACTIONS_MOB[prec].lower()})" if prec is not None else ""
+            indice = ""
+            if prec is not None:
+                suite = int(np.argmax(cerveau.P[prec]))
+                indice = (f"\nSon dernier coup : {ACTIONS_MOB[prec].lower()}. Après ce coup, il choisit le plus "
+                          f"souvent « {ACTIONS_MOB[suite].lower()} » ({100 * cerveau.P[prec, suite]:.0f} %).")
             a_h = ui.choisir(f"{nom} : {mob['pv']:.0f}/{mob_pv_max} PV. Toi : {h['pv']:.0f}/{h['pv_max']} PV.{indice}",
-                             ACTIONS_HEROS, {"type": "combat"})
+                             self.actions_combat(mob), {"type": "combat"})
             cerveau.observer(a_h)
             self.compteurs[ACTIONS_HEROS[a_h]] += 1
             dh, dm, soin, fuite = resoudre(a_mob, a_h, mob, h, self.rng)
@@ -354,14 +419,15 @@ class Jeu:
             prec = a_mob
 
         # --- apprentissage : les mobs s'adaptent, le Directeur règle la difficulté ---
+        lecon = ""
         if self.apprentissage:
             avant = cerveau.pi
             cerveau.apprendre(matrice_gains(mob, h))
             apres = cerveau.pi
             k = int(np.argmax(apres - avant))
             if apres[k] - avant[k] > 0.02:
-                ui.afficher(f"(Les {NOMS_ESPECES[espece].lower()}s apprennent : « {ACTIONS_MOB[k]} » passe de "
-                            f"{100 * avant[k]:.0f} % à {100 * apres[k]:.0f} %.)")
+                lecon = (f"(Les {PLURIELS[espece]} ont étudié ton style : ils {VERBES_FUTUR[k]} désormais "
+                         f"{100 * apres[k]:.0f} % du temps, contre {100 * avant[k]:.0f} % avant.)")
             self.directeur.enregistrer(d, float(np.clip(h["pv"] / pv_debut, 0, 1)))
 
         if issue == "mort":
@@ -374,8 +440,19 @@ class Jeu:
             ui.afficher(f"{nom} est vaincu ! +{gold} or.")
             if issue == "victoire":
                 ui.afficher(f"\n★ VICTOIRE ★ Le royaume est sauvé. Le chef du village te donne une médaille en carton.")
-                return "victoire"
+        if lecon:
+            ui.afficher(lecon)
+        if issue == "victoire":
+            return "victoire"
         return "mort" if issue == "mort" else None
+
+    def actions_combat(self, mob):
+        """Les 4 actions du héros, avec leur effet chiffré pour ce combat."""
+        h = self.heros
+        degats = max(1, int(h["atk"] * reduction(mob["def"]) + 0.5))
+        fuite = 100 * min(0.9, 0.35 + 0.05 * h["chance"])
+        return [f"Attaquer (~{degats} dégâts)", "Parer (défense ×3, riposte s'il charge)",
+                f"Se soigner (+{int(0.3 * h['pv_max'] + 0.5)} PV)", f"Fuir ({fuite:.0f} % de réussite)"]
 
     def narration(self, nom, a_mob, a_h, dh, dm, soin, fuite):
         l = []
@@ -408,12 +485,18 @@ class Jeu:
         self.journal.append({"perso": self.nom, "issue": issue, "zones": len(self.visitees), "tues": self.tues,
                              "difficulte": round(self.directeur.difficulte, 3),
                              "profil": None if profil is None else [round(float(x), 4) for x in profil]})
-        self.ui.afficher(f"\nTu gagnes {ames} âmes ({perso['ames']} en tout). Dépense-les pour {self.nom}.")
+        detail = (f"1 + {pluriel(len(self.visitees), 'zone visitée', 'zones visitées')}"
+                  f" + 2 × {pluriel(self.tues, 'mob vaincu', 'mobs vaincus')}") + (
+            " + 10 pour la victoire" if issue == "victoire" else "")
+        self.ui.afficher(f"\nTu gagnes {pluriel(ames, 'âme')} ({detail}), {perso['ames']} en tout. "
+                         f"Dépense-les pour {self.nom}.")
         while perso["ames"] > 0:
             couts = [self.cout(stat) for _, stat, _ in AMELIORATIONS]
             options = [f"{t} ({k} âme{'s' if k > 1 else ''})" for (t, _, _), k in zip(AMELIORATIONS, couts)]
             abordables = [i for i, k in enumerate(couts) if k <= perso["ames"]]
-            c = self.ui.choisir(f"Améliorer {self.nom} ? ({perso['ames']} âmes)", options + ["Garder le reste"],
+            stats = f"PV {perso['pv_max']}, ATK {perso['atk']}, DEF {perso['def']}, CHANCE {perso['chance']}"
+            c = self.ui.choisir(f"Améliorer {self.nom} ({stats}) ? Il te reste {perso['ames']} âme"
+                                f"{'s' if perso['ames'] > 1 else ''}.", options + ["Garder le reste pour plus tard"],
                                 {"type": "ameliorer", "abordables": abordables})
             if c == len(AMELIORATIONS):
                 break
@@ -452,11 +535,12 @@ class Jeu:
         l = ["\nBESTIAIRE — ce que chaque espèce a appris (distribution stationnaire de sa chaîne d'actions)"]
         for e, c in self.cerveaux.items():
             l.append(f"\n{NOMS_ESPECES[e]} : {c.resume()}")
-            l.append("  matrice de transition (ligne = action précédente) :")
+            l.append("  matrice de transition (ligne = son coup précédent, colonne = son coup suivant) :")
+            l.append(f"    {'':<9}" + "".join(f"{a:>9}" for a in ACTIONS_MOB))
             for i, ligne in enumerate(c.P):
-                l.append(f"    {ACTIONS_MOB[i]:<9}" + "".join(f"{p:7.2f}" for p in ligne))
+                l.append(f"    {ACTIONS_MOB[i]:<9}" + "".join(f"{p:9.2f}" for p in ligne))
         q = self.cerveaux["gobelin"].q
-        l.append("\nCe que les mobs pensent de vous : " + ", ".join(f"{a} {100 * p:.0f} %" for a, p in zip(ACTIONS_HEROS, q)))
+        l.append("\nCe que les mobs ont retenu de vos combats (fréquence de vos actions) : " + ", ".join(f"{a} {100 * p:.0f} %" for a, p in zip(ACTIONS_HEROS, q)))
         l.append(rapport_bestiaire(self.cerveaux))
         return "\n".join(l)
 
@@ -467,7 +551,9 @@ class Jeu:
                 f"Modèle appris : fraction de PV conservée ≈ σ({a:.2f} − {b:.2f}·d), "
                 f"sur {len(dr.historique)} combats.\n"
                 f"Il veut que tu finisses chaque combat avec {100 * CIBLE:.0f} % des PV que tu avais en "
-                f"l'entamant : à moitié mort, mais pas complètement.")
+                f"l'entamant : à moitié mort, mais pas complètement.\n"
+                f"En clair : la difficulté multiplie les PV et l'ATK des mobs. Si tu finis tes combats en pleine "
+                f"forme, elle monte ; si tu y laisses trop de PV, elle baisse.")
 
 
 TITRE = r"""
@@ -477,6 +563,8 @@ TITRE = r"""
  | |  | | (_) | |_| | | | |  __/ |_) | (_) |  __/ |_| |  _|
  |_|  |_|\___/ \__,_|_|_|_|\___|_.__/ \___/ \___|\__,_|_|
             -sur-Flaque : un RPG aux stats nulles
+
+À chaque menu, tape le numéro de ton choix puis Entrée.
 """
 
 
@@ -505,8 +593,9 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.auto:
         j = simuler(args.auto, args.profil, args.graine or 0, verbeux=args.verbeux)
-        for e in j.journal[-args.auto:]:
-            print(e)
+        for i, e in enumerate(j.journal[-args.auto:], 1):
+            print(f"Expédition {i:>3} : {e['perso']:<28} {e['issue']:<9} {pluriel(e['zones'], 'zone')}, "
+                  f"{pluriel(e['tues'], 'mob vaincu', 'mobs vaincus')}, difficulté {e['difficulte']:.2f}")
         print(j.bestiaire())
         print(j.infos_directeur())
         print(rapport_styles(j.journal))
