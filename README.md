@@ -61,13 +61,12 @@ Vérifications faites : chaque carnet a été exécuté en entier sans erreur, e
 plutôt que forcée : par exemple, au TP1, la première couche de la SVD ne porte pas que la luminosité moyenne ; au TP3,
 le pas « optimal » 2/(L + μ) est légèrement moins bon que 1,9/L après 200 itérations quand κ est grand.
 
-Le projet a été fait de la même façon. L'idée du jeu vient de moi : un RPG où les héros ont des stats nulles au
-départ, s'améliorent après chaque mort, sur une carte à choix qui change selon ce qu'on fait. Les mécaniques
-mathématiques et le nom du jeu ont été choisis parmi des propositions de Claude. Le code, le carnet
-`projet/analyse.ipynb` et les premières versions des textes ont été écrits avec Claude. Le carnet a été exécuté
-en entier, et chaque lecture a été vérifiée contre les figures et les valeurs obtenues. Plusieurs défauts trouvés en
-jouant ont été corrigés et sont documentés dans le carnet : noms illisibles avec un lissage additif seul, mobs figés
-sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde, puis
-Directeur qui extrapolait après deux combats (un boss à 67 PV dès le 3e combat), corrigé par une région de confiance.
+Le projet a été fait de la même façon : les idées de jeu et les mécaniques retenues viennent de moi, le code, le
+carnet `projet/analyse.ipynb` et les premières versions des textes ont été co-écrits avec Claude. Le carnet a été
+exécuté en entier, et chaque lecture a été vérifiée contre les figures et les valeurs obtenues. Plusieurs défauts
+trouvés en jouant ont été corrigés et sont documentés dans le carnet : noms illisibles avec un lissage additif seul,
+mobs figés sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde.
 Les axes de style (SVD) ont été validés sur des bots dont on connaît le profil, et Jacobi et Gauss-Seidel ont été
 comparés à `np.linalg.solve`.
+
+Donc si je devrais mettre un pourcentage sur la répartition de l'IA dans le projet, je dirais : 40% moi et 60% Claude

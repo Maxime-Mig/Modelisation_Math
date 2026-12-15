@@ -62,9 +62,15 @@ apprend aux mobs comment jouent **tous** les joueurs. Après quelques expéditio
 « Styles de jeu des héros (SVD) » dit qui joue comment, et « Regarder la carte » donne, pour
 chaque zone, le temps moyen avant de tomber sur le boss si l'on se perd.
 
-| Un combat | La carte |
-|---|---|
-| ![Combat](captures/combat.png) | ![Carte](captures/carte.png) |
+**Un combat** : chaque action affiche son effet chiffré, et le jeu prévient de ce que le mob joue
+le plus souvent après son dernier coup.
+
+![Un combat](captures/combat.png)
+
+**La carte** : les routes entre zones, le danger (distribution stationnaire), l'importance
+(PageRank) et le temps moyen avant de tomber sur le boss si l'on se perd (Gauss-Seidel).
+
+![La carte](captures/carte.png)
 
 Pour regarder un bot jouer 20 expéditions, avec à la fin le bestiaire, l'état du Directeur et
 l'analyse des styles :
