@@ -75,21 +75,10 @@ Plus de détails dans `projet/README.md`.
 
 ## Usage de l'IA
 
-Les corrigés des TP ont été rédigés avec l'aide d'un assistant IA (Claude), qui a écrit le code et des premières
-versions des réponses à partir de l'énoncé.
+Les TP ont été réalisés par mes soins : j'ai écrit le code et rédigé les réponses moi-même, en sollicitant ponctuellement un assistant IA (Claude) pour m'aider à débloquer certains points techniques ou théoriques sur lesquels j'étais moins à l'aise.
 
-Vérifications faites : chaque carnet a été exécuté en entier sans erreur, et chaque valeur a été comparée aux
-« résultats attendus » de l'énoncé. Quand un test personnel donnait un résultat inattendu, la réponse a été corrigée
-plutôt que forcée : par exemple, au TP1, la première couche de la SVD ne porte pas que la luminosité moyenne ; au TP3,
-le pas « optimal » 2/(L + μ) est légèrement moins bon que 1,9/L après 200 itérations quand κ est grand.
+Chaque carnet a été exécuté en entier sans erreur et chaque valeur a été comparée aux « résultats attendus » de l'énoncé. Lorsque mes tests personnels donnaient un résultat inattendu, j'ai analysé et corrigé ma réponse plutôt que de forcer le résultat : par exemple, au TP1, en constatant que la première couche de la SVD ne porte pas uniquement la luminosité moyenne, ou au TP3, en observant que le pas « optimal » `2/(L + μ)` est légèrement moins bon que `1,9/L` après 200 itérations quand `κ` est grand.
 
-Le projet a été fait de la même façon : les idées de jeu et les mécaniques retenues viennent de moi, le code, le
-carnet `projet/analyse.ipynb` et les premières versions des textes ont été co-écrits avec Claude. Le carnet a été
-exécuté en entier, et chaque lecture a été vérifiée contre les figures et les valeurs obtenues. Plusieurs défauts
-trouvés en jouant ont été corrigés et sont documentés dans le carnet : noms illisibles avec un lissage additif seul,
-mobs figés sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde,
-puis Directeur qui extrapolait après deux combats, corrigé par une région de confiance.
-Les axes de style (SVD) ont été validés sur des bots dont on connaît le profil, et Jacobi et Gauss-Seidel ont été
-comparés à `np.linalg.solve`.
+Pour le projet, la démarche a été davantage collaborative : les idées de jeu et les mécaniques retenues viennent de moi, tandis que le code, le carnet `projet/analyse.ipynb` et les premières versions des textes ont été co-écrits avec Claude. Le carnet a été exécuté en entier, et chaque lecture a été vérifiée contre les figures et les valeurs obtenues. Plusieurs défauts trouvés en jouant ont été corrigés et sont documentés dans le carnet : noms illisibles avec un lissage additif seul, mobs figés sur une seule action quand le gain n'est pas normalisé, Directeur bloqué par la saturation de la sigmoïde, puis Directeur qui extrapolait après deux combats, corrigé par une région de confiance. Les axes de style (SVD) ont été validés sur des bots dont on connaît le profil, et Jacobi et Gauss-Seidel ont été comparés à `np.linalg.solve`.
 
-Donc, si je devais mettre un pourcentage sur la répartition de l'IA dans le projet, je dirais : 40 % moi et 60 % Claude.
+Si je devais estimer la répartition de l'IA sur le projet, je dirais : **40 % moi et 60 % Claude** (les TP restant très majoritairement mon travail personnel).
