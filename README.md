@@ -9,7 +9,7 @@ Corrigés des TP et projet du module de Christophe Guyeux : <https://cours.gclab
 | `tp1/tp1_matrice_svd.ipynb` | TP1. Ce qu'une matrice sait faire : SVD, troncature, Eckart-Young, rang effectif, puissance itérée |
 | `tp2/tp2_marche_aleatoire.ipynb` | TP2. La marche aléatoire : matrice de transition, PageRank, modèle de langage par bigrammes, entropie |
 | `tp3/tp3_gradient_bifurcation.ipynb` | TP3. Dériver, descendre, diverger : nombres duaux, descente de gradient, conditionnement, bifurcations |
-| `projet/` | Projet personnel : *Mouillebœuf-sur-Flaque*, un RPG textuel dont chaque mécanique repose sur une notion du module (SVD et rang faible, méthodes itératives, chaînes de Markov, PageRank, n-grammes et entropie, dérivation automatique, descente de gradient, conditionnement). Voir `projet/README.md` et `projet/analyse.ipynb` |
+| `projet/` | Projet personnel : *Terminal Quest*, un RPG textuel dont chaque mécanique repose sur une notion du module (SVD et rang faible, méthodes itératives, chaînes de Markov, PageRank, n-grammes et entropie, dérivation automatique, descente de gradient, conditionnement). Voir `projet/README.md` et `projet/analyse.ipynb` |
 
 Chaque carnet suit les étapes de l'énoncé : code, résultats, puis une réponse rédigée pour chaque exercice.
 Les sections **Pour aller plus loin** sont des tests personnels en plus de l'énoncé, par exemple :

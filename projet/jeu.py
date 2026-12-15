@@ -1,4 +1,4 @@
-"""Mouillebœuf-sur-Flaque : un RPG textuel où tout le monde a des stats nulles.
+"""Terminal Quest : un RPG textuel où tout le monde a des stats nulles.
 
 Lancer une partie :      python jeu.py
 Parties automatiques :   python jeu.py --auto 30 --profil bourrin --graine 1
@@ -557,12 +557,12 @@ class Jeu:
 
 
 TITRE = r"""
-  __  __             _ _ _      _            __
- |  \/  | ___  _   _(_) | | ___| |__   ___ _/_/_ _   _ / _|
- | |\/| |/ _ \| | | | | | |/ _ \ '_ \ / _ \ / _ \ | | | |_
- | |  | | (_) | |_| | | | |  __/ |_) | (_) |  __/ |_| |  _|
- |_|  |_|\___/ \__,_|_|_|_|\___|_.__/ \___/ \___|\__,_|_|
-            -sur-Flaque : un RPG aux stats nulles
+ _____                         _                _      ___                     _
+|_   _|  ___  _ __  _ __ ___  (_) _ __    __ _ | |    / _ \  _   _   ___  ___ | |_
+  | |   / _ \| '__|| '_ ` _ \ | || '_ \  / _` || |   | | | || | | | / _ \/ __|| __|
+  | |  |  __/| |   | | | | | || || | | || (_| || |   | |_| || |_| ||  __/\__ \| |_
+  |_|   \___||_|   |_| |_| |_||_||_| |_| \__,_||_|    \__\_\ \__,_| \___||___/ \__|
+                               Un RPG en mode texte
 
 À chaque menu, tape le numéro de ton choix puis Entrée.
 """

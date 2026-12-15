@@ -1,9 +1,9 @@
-# Projet : Mouillebœuf-sur-Flaque, un RPG aux stats nulles
+# Projet : Terminal Quest, un RPG textuel
 
-Un petit jeu de rôle en mode texte. On choisit un héros aux statistiques ridicules (Gérard, barde
-asthmatique ; Brenda, paladine myope ; Kévin, mage stagiaire ; Josiane, voleuse retraitée), on
-explore une carte de 9 zones en faisant des choix, on meurt, et on dépense les âmes gagnées pour
-améliorer le héros avant de repartir.
+Un petit jeu de rôle en mode texte. On part du village de Mouillebœuf-sur-Flaque avec un héros
+aux statistiques ridicules (Gérard, barde asthmatique ; Brenda, paladine myope ; Kévin, mage
+stagiaire ; Josiane, voleuse retraitée), on explore une carte de 9 zones en faisant des choix, on
+meurt, et on dépense les âmes gagnées pour améliorer le héros avant de repartir.
 
 Le jeu sert de prétexte : chaque mécanique repose sur une notion du module.
 
